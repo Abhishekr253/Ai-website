@@ -4,13 +4,18 @@ import { getCurrentUserId } from "../services/auth";
 
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState([
+    { sender: "bot", text: "Hi, how can I help you?", timestamp: new Date() },
+  ]);
+
   const [input, setInput] = useState("");
   const messagesEndRef = useRef(null);
 
   const userId = getCurrentUserId(); // must return logged-in user ID
 
   useEffect(() => {
+    // keep showing the chat widget even when not logged in
+    // socket join / history loading still only runs when userId exists
     if (!userId) return; // do nothing if user is not logged in
 
     // Join chat and request previous messages
@@ -18,11 +23,16 @@ export default function ChatWidget() {
 
     // Load chat history
     socket.on("chat:history", (history) => {
-      setMessages(history.map(msg => ({
+      // Load chat history (only override existing messages if we have history)
+      const mapped = history.map((msg) => ({
         sender: msg.sender,
         text: msg.text,
-        timestamp: msg.timestamp
-      })));
+        timestamp: msg.timestamp,
+      }));
+      if (mapped && mapped.length > 0) {
+        setMessages(mapped);
+      }
+      // if no history, keep the initial welcome message
     });
 
     // Listen for new AI messages
